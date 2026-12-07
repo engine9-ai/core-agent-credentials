@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- **Use a different email or account** on the consent screen, next to "Signed in as". It sends the same
+  attempt back to Delegate with `prompt=select` (Delegate's share screen: pick another address, add one, or
+  use a different account), as core's sign-in rules ask of every signed-in screen. Before, a person signed in
+  with the wrong address could only Cancel and start over, and Delegate sent them straight through again.
+
+| What a site changes | |
+| --- | --- |
+| Nothing | |
+
 ## 1.3.0
 
 - **`registration.trustedAgents`** replaces `registration.clients` (still read) for Agents the host vouches

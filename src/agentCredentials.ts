@@ -425,8 +425,11 @@ export function createAgentCredentials(options: AgentCredentialsOptions): AgentC
     });
   }
 
-  /** Store an authorize flow, bind it to this browser and send the person to Delegate. */
-  async function toDelegate(request: Request, data: FlowData, drop?: string): Promise<Response> {
+  /**
+   * Store an authorize flow, bind it to this browser and send the person to Delegate. `prompt: 'select'` opens
+   * Delegate's share screen, where the person picks another address, adds one, or uses a different account.
+   */
+  async function toDelegate(request: Request, data: FlowData, drop?: string, prompt?: 'select'): Promise<Response> {
     const id = randomToken(32);
     await store.putPending({ id, kind: 'authorize', data: { ...data }, expires_at: now() + FLOW_TTL_SECONDS }, now());
     const signIn = authorizeUrl({
@@ -439,6 +442,7 @@ export function createAgentCredentials(options: AgentCredentialsOptions): AgentC
       loginLevel: options.delegate?.loginLevel,
       loginProviders: options.delegate?.loginProviders,
       brand: options.delegate?.brand,
+      prompt,
       nonce: data.nonce,
       state: id,
       responseMode: 'query',
@@ -575,6 +579,12 @@ export function createAgentCredentials(options: AgentCredentialsOptions): AgentC
     const pending = await store.takePending(flowId, 'consent', now());
     if (!pending) return problemPage('This approval cannot continue', expiredMessage, [unbindFlow(request, flowId)]);
     const flow = pending.data as unknown as FlowData;
+    if (form.get('decision') === 'switch') {
+      // "Use a different email or account": the same attempt goes back to Delegate's share screen, so a person
+      // signed in with the wrong address has a way out. A fresh nonce; the identity shown here is dropped.
+      const { identity: _shown, ...rest } = flow;
+      return toDelegate(request, { ...rest, nonce: randomToken(16) }, flowId, 'select');
+    }
     const clear = [unbindFlow(request, flowId)];
     if (form.get('decision') !== 'allow' || !flow.identity) {
       return backToAgent(flow, 'access_denied', 'The person did not allow this agent', clear);

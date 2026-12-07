@@ -35,6 +35,8 @@ is and never mints roles.
    - It names the agent by what can be verified. For a metadata document,
      that is the host that served it.
    - It lists the scopes in your words. The person can untick any of them.
+   - It shows who is signed in, with **Use a different email or account**
+     (Delegate's share screen, `prompt=select`).
 
    The approval becomes a **Connection**, remembered for that person, agent,
    and resource.

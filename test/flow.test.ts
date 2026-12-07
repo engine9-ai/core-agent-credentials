@@ -193,6 +193,35 @@ describe('the whole flow', () => {
     expect(await h.store.findConnection(SUB, CLAUDE_ID, MCP, Math.floor(Date.now() / 1000))).toBeNull();
   });
 
+  it('lets the person use a different email or account from the consent screen', async () => {
+    const h = setup();
+    const p = await pkce();
+    const s = await start(h, { code_challenge: p.challenge });
+    const page = await returnFromDelegate(h, s);
+    const html = await page.text();
+    expect(html).toContain('value="switch">Use a different email or account</button>');
+    const oldFlow = consentFlowId(html);
+
+    const res = await h.agents.handle(post('/oauth/consent', { flow: oldFlow, decision: 'switch' }, flowCookie(page)!));
+    expect(res?.status).toBe(302);
+    const delegateUrl = new URL(res!.headers.get('Location')!);
+    expect(delegateUrl.searchParams.get('prompt')).toBe('select');
+    expect(delegateUrl.searchParams.get('nonce')).not.toBe(s.nonce);
+    const cookie = flowCookie(res!)!;
+    expect(cookie).not.toContain(oldFlow);
+
+    const again = await returnFromDelegate(
+      h,
+      { cookie, state: delegateUrl.searchParams.get('state')!, nonce: delegateUrl.searchParams.get('nonce')!, delegateUrl },
+      { sub: `${DOMAIN}:d4e5f6`, fields: { email: 'sam@example.com', email_verified: true } },
+    );
+    expect(await again.text()).toContain('Signed in as <strong>sam@example.com</strong>');
+
+    // The first screen is spent.
+    const stale = await h.agents.handle(post('/oauth/consent', { flow: oldFlow, decision: 'allow', scope: 'people:read' }, cookie));
+    expect(stale?.status).toBe(400);
+  });
+
   it('remembers consent for the same person and Agent', async () => {
     const h = setup();
     await connect(h);

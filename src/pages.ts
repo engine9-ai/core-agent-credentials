@@ -9,6 +9,7 @@ main{max-width:30rem;margin:3rem auto;padding:2rem;background:#fff;border-radius
 h1{font-size:1.3rem;line-height:1.3;margin:0 0 1rem}
 p{margin:0 0 1rem}
 .who{color:#555;font-size:.95rem}
+button.link{padding:0;border:0;background:none;color:#0b57d0;text-decoration:underline;font-size:inherit}
 .warn{background:#fff4e5;border:1px solid #f0c36d;border-radius:8px;padding:.75rem 1rem;font-size:.95rem}
 fieldset{border:1px solid #ddd;border-radius:8px;margin:0 0 1rem;padding:.5rem 1rem}
 legend{font-weight:600;padding:0 .25rem}
@@ -96,11 +97,11 @@ export function consentPage(input: ConsentPageInput): string {
   return page(
     `Connect an agent to ${input.domain}`,
     `<h1>${agent.name} wants to act as you on ${domain}</h1>
-<p class="who">Signed in as <strong>${escapeHtml(input.person)}</strong></p>
-${agent.warning ? `<p class="warn">${agent.warning}</p>` : ''}
-${input.resumed ? `<p class="warn">This connection was started in another browser or tab. Only allow it if you started it yourself just now.</p>` : ''}
 <form method="post" action="${escapeHtml(input.action)}">
 <input type="hidden" name="flow" value="${escapeHtml(input.flowId)}">
+<p class="who">Signed in as <strong>${escapeHtml(input.person)}</strong> · <button class="link" type="submit" name="decision" value="switch">Use a different email or account</button></p>
+${agent.warning ? `<p class="warn">${agent.warning}</p>` : ''}
+${input.resumed ? `<p class="warn">This connection was started in another browser or tab. Only allow it if you started it yourself just now.</p>` : ''}
 <fieldset><legend>It will be able to</legend>${scopes}</fieldset>
 <p>${domain} still checks what your own access allows on every request, so the agent can never do more than you can.</p>
 <div class="actions"><button type="submit" name="decision" value="deny">Cancel</button><button type="submit" name="decision" value="allow">Allow</button></div>
